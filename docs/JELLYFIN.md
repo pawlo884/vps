@@ -31,7 +31,7 @@ Konsekwencje i zabezpieczenia:
 - Katalogi na dysku 2TB:
   - `/mnt/data2tb/jellyfin/config` — konfiguracja, baza, metadane
   - `/mnt/data2tb/jellyfin/cache` — cache transkodowania
-  - `/mnt/data2tb/media/{filmy,seriale}` — biblioteka, w kontenerze `/media` (read-only)
+  - `/mnt/data2tb/media/{filmy,seriale}` — biblioteka, w kontenerze `/media` (zapis włączony, bo Jellyfin zapisuje tam napisy)
 - Jeśli istnieje `/dev/dri/renderD128` (Intel iGPU), podłącza go + grupy `render`/`video`
   pod sprzętowe transkodowanie.
 
@@ -74,6 +74,17 @@ Kroki ręczne:
    Z LAN bez Tailscale NPM widzi adresy Cloudflare, a Access List je odcina (`Deny all`).
 3. Hasło admina: przy pierwszym starcie File Browser generuje losowe. Odczytasz je przez
    `docker logs filebrowser 2>&1 | grep -i password`. Po zalogowaniu zmień je w *Settings → User Management*.
+
+## Napisy
+
+Folder biblioteki jest montowany z prawem zapisu, więc napisy można dodawać, zmieniać i usuwać
+z poziomu Jellyfin (*Edytuj napisy* / *Szukaj napisów*). Żeby zapisywały się obok filmu
+(i przetrwały przebudowę biblioteki): *Dashboard → Biblioteki → Filmy → Zarządzaj →*
+zaznacz **Zapisuj napisy w folderach z mediami** (to samo dla Seriali).
+
+Ręcznie: wrzuć plik obok filmu z tą samą nazwą + kod języka, np. `Film (2020).pl.srt`,
+`Film (2020).pl.forced.srt`, potem *Odśwież metadane* filmu. Pliki `.txt`/`.sub` z polskich stron
+bywają w kodowaniu CP1250, a Jellyfin wtedy pokazuje krzaki, więc przekonwertuj je do UTF-8.
 
 ## Klienci
 
