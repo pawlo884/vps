@@ -16,12 +16,14 @@ jellyfin_compose_dir: "/home/{{ jellyfin_user }}/stacks/jellyfin"
 # Config + cache na dysku 2TB (cache transkodowania potrafi urosnąć do kilku GB)
 jellyfin_config_dir: /mnt/data2tb/jellyfin/config
 jellyfin_cache_dir: /mnt/data2tb/jellyfin/cache
-# Biblioteka multimediów — tu wrzucasz pliki (scp/rsync/Samba). W kontenerze: /media (read-only)
+# Biblioteka multimediów — tu wrzucasz pliki (scp/rsync/Samba). W kontenerze: /media
 jellyfin_media_dir: /mnt/data2tb/media
 jellyfin_media_subdirs:
   - filmy
   - seriale
-jellyfin_media_readonly: true
+# Zapis musi być włączony: Jellyfin zapisuje obok filmu napisy (pobrane / wgrane z UI),
+# okładki i .nfo. Read-only = błąd przy dodawaniu/zmianie/usuwaniu napisów.
+jellyfin_media_readonly: false
 
 jellyfin_network: nginx_proxy_manager_network
 
