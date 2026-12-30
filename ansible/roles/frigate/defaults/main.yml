@@ -35,6 +35,11 @@ frigate_record_alerts_days: 30        # osoba przy drzwiach
 frigate_record_detections_days: 14
 frigate_snapshots_days: 30
 
+# Nagła zmiana jasności całego kadru (światło z korytarza po otwarciu drzwi w nocy, zgaszenie
+# światła) ma się liczyć jako ruch. Domyślne 0.8 traktuje zmianę >80% kadru jak błysk
+# i wstrzymuje analizę ruchu — test z gaszeniem światła 2026-12-30 nic nie nagrał. 1.0 = nigdy.
+frigate_motion_lightning_threshold: 1.0
+
 # Wykrywanie obiektów (osób). Wyłączone: Paweł chce tylko zapisu przy ruchu (2026-12-30).
 # Ruch i nagrania z ruchem działają bez tego; alerty/detekcje i powiadomienia push
 # o osobie pojawią się dopiero po włączeniu (true). Można też per kamera: detect_enabled.

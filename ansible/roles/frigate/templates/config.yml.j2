@@ -31,6 +31,9 @@ detectors:
     type: cpu
 {% endif %}
 
+motion:
+  lightning_threshold: {{ frigate_motion_lightning_threshold }}
+
 objects:
   track:
 {% for obj in frigate_track_objects %}
