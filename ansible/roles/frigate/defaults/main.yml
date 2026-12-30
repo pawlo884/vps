@@ -35,7 +35,10 @@ frigate_record_alerts_days: 30        # osoba przy drzwiach
 frigate_record_detections_days: 14
 frigate_snapshots_days: 30
 
-# Co ma wyzwalać alert
+# Wykrywanie obiektów (osób). Wyłączone: Paweł chce tylko zapisu przy ruchu (2026-12-30).
+# Ruch i nagrania z ruchem działają bez tego; alerty/detekcje i powiadomienia push
+# o osobie pojawią się dopiero po włączeniu (true). Można też per kamera: detect_enabled.
+frigate_detect_enabled: false
 frigate_track_objects:
   - person
 
