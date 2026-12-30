@@ -157,6 +157,12 @@ jellyfin_media_dir: /mnt/data2tb/media
 # Advanced: client_max_body_size 0; (patrz docs/JELLYFIN.md)
 filebrowser_install: true
 
+# Frigate — kamera przy drzwiach (YI Home 720p YHS-113-IR z yi-hack → RTSP). Po apply (docs/FRIGATE.md):
+# secrets.yml: frigate_camera_urls { drzwi_main, drzwi_sub }
+# NPM: kamera.sowa.ch → frigate:8971, Websockets ON, Access List `internal-panels`, Let's Encrypt
+# Włącz (true), gdy kamera ma już RTSP.
+frigate_install: false
+
 # gitlab-runner nie jest zainstalowany na serwerze (sprawdzone 2026-09-13,
 # brak binarki/usługi, brak tokena) — jawnie wyłączone, żeby site.yml
 # nie próbował go instalować przy okazji.

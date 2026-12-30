@@ -1,0 +1,94 @@
+# Zarządzane przez Ansible (rola frigate) — zmieniaj zmienne frigate_*, nie ten plik.
+mqtt:
+  enabled: false
+
+# Za NPM (HTTPS kończy się na NPM), więc Frigate mówi czystym HTTP na 8971.
+tls:
+  enabled: false
+
+auth:
+  enabled: true
+
+{% if frigate_hwaccel_enabled | bool %}
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgd.txt
+
+ffmpeg:
+  hwaccel_args: preset-vaapi
+{% else %}
+detectors:
+  cpu1:
+    type: cpu
+{% endif %}
+
+objects:
+  track:
+{% for obj in frigate_track_objects %}
+    - {{ obj }}
+{% endfor %}
+
+record:
+  enabled: true
+  continuous:
+    days: {{ frigate_record_continuous_days }}
+  alerts:
+    retain:
+      days: {{ frigate_record_alerts_days }}
+  detections:
+    retain:
+      days: {{ frigate_record_detections_days }}
+
+snapshots:
+  enabled: true
+  retain:
+    default: {{ frigate_snapshots_days }}
+
+go2rtc:
+  streams:
+{% for cam in frigate_cameras %}
+    {{ cam.name }}:
+      - "{FRIGATE_RTSP_{{ cam.record_url_key | upper }}}"
+    {{ cam.name }}_sub:
+      - "{FRIGATE_RTSP_{{ cam.detect_url_key | upper }}}"
+{% endfor %}
+
+cameras:
+{% for cam in frigate_cameras %}
+  {{ cam.name }}:
+    ffmpeg:
+      output_args:
+        record: preset-record-generic-audio-copy
+      inputs:
+        - path: rtsp://127.0.0.1:8554/{{ cam.name }}
+          input_args: preset-rtsp-restream
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/{{ cam.name }}_sub
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+    detect:
+      enabled: true
+      width: {{ cam.detect_width }}
+      height: {{ cam.detect_height }}
+      fps: {{ cam.detect_fps }}
+    live:
+      streams:
+        Główny: {{ cam.name }}
+        Podgląd: {{ cam.name }}_sub
+{% endfor %}
+
+{% if frigate_config_version %}
+# Frigate dopisuje wersję po migracji; zgodna wartość = brak nadpisywania pliku przy starcie.
+version: {{ frigate_config_version }}
+{% endif %}
