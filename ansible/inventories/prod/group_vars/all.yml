@@ -157,6 +157,11 @@ jellyfin_media_dir: /mnt/data2tb/media
 # Advanced: client_max_body_size 0; (patrz docs/JELLYFIN.md)
 filebrowser_install: true
 
+# Frigate — kamera przy drzwiach (Logitech C310 przez USB), zapis tylko przy ruchu (docs/FRIGATE.md).
+# NPM: kamera.sowa.ch → frigate:8971, Websockets ON, Access List `internal-panels`, Let's Encrypt
+# C310 podpięta 2026-12-30. Domyślnie /dev/video0; stałą ścieżkę z /dev/v4l/by-id/ można wpisać w frigate_cameras[].usb_device.
+frigate_install: true
+
 # gitlab-runner nie jest zainstalowany na serwerze (sprawdzone 2026-09-13,
 # brak binarki/usługi, brak tokena) — jawnie wyłączone, żeby site.yml
 # nie próbował go instalować przy okazji.

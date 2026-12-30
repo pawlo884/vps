@@ -1,0 +1,48 @@
+---
+services:
+  frigate:
+    image: {{ frigate_image }}
+    container_name: {{ frigate_container_name }}
+    restart: unless-stopped
+    shm_size: "{{ frigate_shm_size }}"
+    env_file:
+      - .env
+    environment:
+      TZ: "Europe/Warsaw"
+    ports:
+      - "{{ docker_publish_bind | default('127.0.0.1') }}:{{ frigate_external_port }}:{{ frigate_internal_port }}"
+    volumes:
+      - "{{ frigate_config_dir }}:/config"
+      - "{{ frigate_media_dir }}:/media/frigate"
+      - /etc/localtime:/etc/localtime:ro
+      - type: tmpfs  # bufor segmentów nagrań w RAM (mniej zapisów na dysk)
+        target: /tmp/cache
+        tmpfs:
+          size: 1000000000
+{% set usb_cams = frigate_cameras | selectattr('usb_device', 'defined') | list %}
+{% if frigate_hwaccel_enabled | bool or usb_cams | length > 0 %}
+    devices:
+{% if frigate_hwaccel_enabled | bool %}
+      - "{{ frigate_hwaccel_device }}:/dev/dri"
+{% endif %}
+{% for cam in usb_cams %}
+      - "{{ cam.usb_device }}:/dev/video{{ loop.index0 }}"
+{% endfor %}
+{% endif %}
+    networks:
+      - {{ frigate_network }}
+    logging:
+      driver: "json-file"
+      options:
+        max-file: "3"
+        max-size: "20m"
+    deploy:
+      resources:
+        limits:
+          cpus: '{{ frigate_cpu_limit }}'
+          memory: {{ frigate_memory_limit }}
+
+networks:
+  {{ frigate_network }}:
+    name: {{ frigate_network }}
+    external: true

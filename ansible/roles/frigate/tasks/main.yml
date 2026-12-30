@@ -1,0 +1,114 @@
+---
+- name: Frigate stack
+  when: frigate_install | default(false)
+  block:
+    - name: Check that every camera has its RTSP URLs in secrets.yml
+      ansible.builtin.assert:
+        that:
+          - item.record_url_key in frigate_camera_urls
+          - item.detect_url_key in frigate_camera_urls
+        fail_msg: >-
+          Brak adresu RTSP dla kamery {{ item.name }} w frigate_camera_urls
+          (secrets.yml, klucze {{ item.record_url_key }} / {{ item.detect_url_key }}).
+        quiet: true
+      loop: "{{ frigate_cameras | rejectattr('usb_device', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Check USB camera devices exist
+      ansible.builtin.stat:
+        path: "{{ item.usb_device }}"
+      register: frigate_usb_stat
+      loop: "{{ frigate_cameras | selectattr('usb_device', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Fail when a USB camera is not plugged in
+      ansible.builtin.assert:
+        that: item.stat.exists
+        fail_msg: >-
+          Nie ma {{ item.item.usb_device }} (kamera {{ item.item.name }}). Podłącz kamerę
+          i sprawdź: ls -l /dev/v4l/by-id/ albo v4l2-ctl --list-devices.
+        quiet: true
+      loop: "{{ frigate_usb_stat.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
+
+    - name: Check for GPU render device (OpenVINO / VAAPI)
+      ansible.builtin.stat:
+        path: "{{ frigate_hwaccel_device }}/renderD128"
+      register: frigate_render_node
+      when: frigate_hwaccel | default(false)
+
+    - name: Set Frigate runtime facts
+      ansible.builtin.set_fact:
+        frigate_hwaccel_enabled: "{{ (frigate_hwaccel | default(false)) and (frigate_render_node.stat.exists | default(false)) }}"
+
+    - name: Ensure Frigate directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ frigate_user }}"
+        group: "{{ frigate_user }}"
+        mode: "0755"
+      loop:
+        - "{{ frigate_compose_dir }}"
+        - "{{ frigate_config_dir }}"
+        - "{{ frigate_media_dir }}"
+
+    # Adresy RTSP z hasłami idą do .env (0600) — Frigate podstawia {FRIGATE_*} w config.yml.
+    - name: Write Frigate camera secrets (.env)
+      ansible.builtin.copy:
+        dest: "{{ frigate_compose_dir }}/.env"
+        owner: "{{ frigate_user }}"
+        group: "{{ frigate_user }}"
+        mode: "0600"
+        content: |
+          # Zarządzane przez Ansible (rola frigate) — dane z secrets.yml
+          {% for key, url in frigate_camera_urls | dictsort %}
+          FRIGATE_RTSP_{{ key | upper }}={{ url }}
+          {% endfor %}
+      no_log: true
+      notify: restart frigate
+
+    # Ansible jest właścicielem config.yml: zmiany rób w zmiennych, nie w UI
+    # (UI zapisuje do tego samego pliku i następny apply by je nadpisał).
+    - name: Generate Frigate config.yml
+      ansible.builtin.template:
+        src: config.yml.j2
+        dest: "{{ frigate_config_dir }}/config.yml"
+        owner: "{{ frigate_user }}"
+        group: "{{ frigate_user }}"
+        mode: "0644"
+      notify: restart frigate
+
+    - name: Generate docker-compose.yml for Frigate
+      ansible.builtin.template:
+        src: docker-compose.yml.j2
+        dest: "{{ frigate_compose_dir }}/docker-compose.yml"
+        owner: "{{ frigate_user }}"
+        group: "{{ frigate_user }}"
+        mode: "0644"
+
+    - name: Ensure Docker network for Frigate proxy exists
+      community.docker.docker_network:
+        name: "{{ frigate_network }}"
+        state: present
+
+    - name: Start Frigate stack
+      community.docker.docker_compose_v2:
+        project_src: "{{ frigate_compose_dir }}"
+        state: present
+        recreate: auto
+      register: frigate_compose_result
+      failed_when:
+        - frigate_compose_result is failed
+        - not (ansible_check_mode and 'No such image' in (frigate_compose_result.msg | default('')))
+      environment:
+        COMPOSE_PROJECT_NAME: frigate
+
+    - name: How to get the first admin password
+      ansible.builtin.debug:
+        msg: >-
+          Pierwsze hasło admina Frigate jest w logach:
+          docker logs {{ frigate_container_name }} 2>&1 | grep -A3 -i password

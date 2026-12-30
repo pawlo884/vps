@@ -1,0 +1,67 @@
+---
+# Frigate — NVR (nagrywanie + wykrywanie osób) dla kamery przy drzwiach.
+# Kamera: Logitech C310 przez USB (albo dowolna kamera RTSP), patrz docs/FRIGATE.md.
+# Dostęp: NPM kamera.sowa.ch z Access List `internal-panels` (LAN/Tailscale + hasło)
+# + własne logowanie Frigate (port 8971). Nigdy publicznie bez Access List.
+frigate_install: false
+frigate_user: "{{ vps_user }}"
+
+frigate_image: "ghcr.io/blakeblackshear/frigate:0.18.4"  # przypięte 2026-12-30 (najnowsze stabilne)
+frigate_container_name: frigate
+# 8971 = UI z logowaniem (to idzie do NPM). 5000 (bez logowania) nie jest publikowany.
+frigate_internal_port: 8971
+# Port na hoście — tylko loopback, awaryjnie: ssh -L 8971:127.0.0.1:8971 pawel@HOST
+frigate_external_port: 8971
+
+frigate_compose_dir: "/home/{{ frigate_user }}/stacks/frigate"
+frigate_config_dir: /mnt/data2tb/frigate/config
+# Nagrania (tylko ruch) i snapshoty
+frigate_media_dir: /mnt/data2tb/frigate/media
+
+frigate_network: nginx_proxy_manager_network
+
+# Detekcja obiektów na Intel iGPU (OpenVINO przez /dev/dri). Brak renderD128 → CPU.
+frigate_hwaccel: true
+frigate_hwaccel_device: /dev/dri
+
+frigate_shm_size: 128mb
+frigate_memory_limit: 2G
+frigate_cpu_limit: "2.0"
+
+# Retencja (dni). Zapis TYLKO przy ruchu — bez nagrywania ciągłego.
+frigate_record_continuous_days: 0     # 0 = brak nagrywania ciągłego
+frigate_record_motion_days: 14        # fragmenty z ruchem
+frigate_record_alerts_days: 30        # osoba przy drzwiach
+frigate_record_detections_days: 14
+frigate_snapshots_days: 30
+
+# Co ma wyzwalać alert
+frigate_track_objects:
+  - person
+
+# Kamery. Dwa rodzaje:
+#  - usb_device: kamera USB podpięta do serwera (np. Logitech C310). Ścieżka na hoście;
+#    najlepiej stała z /dev/v4l/by-id/ (ls -l /dev/v4l/by-id/), bo /dev/videoN potrafi się zmienić.
+#  - record_url_key / detect_url_key: kamera sieciowa RTSP; adresy (z hasłem) w secrets.yml
+#    jako frigate_camera_urls, np. { drzwi_main: "rtsp://...", drzwi_sub: "rtsp://..." }.
+frigate_cameras:
+  - name: drzwi
+    usb_device: /dev/video0      # Logitech C310 (UVC, 1280x720)
+    usb_video_size: 1280x720
+    usb_input_format: mjpeg      # 720p z pełnym fps po USB 2.0 tylko w MJPEG
+    detect_width: 640            # Frigate sam skaluje obraz do detekcji
+    detect_height: 360
+    detect_fps: 5
+  # Przykład kamery RTSP:
+  # - name: drzwi
+  #   record_url_key: drzwi_main
+  #   detect_url_key: drzwi_sub
+  #   detect_width: 640
+  #   detect_height: 360
+  #   detect_fps: 5
+frigate_camera_urls: {}
+
+# Pole `version` w config.yml. Puste = Frigate sam je dopisze przy pierwszym starcie;
+# wpisz tu tę wartość (grep version /mnt/data2tb/frigate/config/config.yml),
+# żeby kolejne apply nie zmieniały pliku i nie restartowały kontenera.
+frigate_config_version: ""
