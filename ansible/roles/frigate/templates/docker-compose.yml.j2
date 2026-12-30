@@ -5,8 +5,10 @@ services:
     container_name: {{ frigate_container_name }}
     restart: unless-stopped
     shm_size: "{{ frigate_shm_size }}"
+{% if frigate_camera_urls | length > 0 %}
     env_file:
       - .env
+{% endif %}
     environment:
       TZ: "Europe/Warsaw"
     ports:

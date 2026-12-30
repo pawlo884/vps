@@ -70,6 +70,7 @@
           {% endfor %}
       no_log: true
       notify: restart frigate
+      when: frigate_camera_urls | length > 0
 
     # Ansible jest właścicielem config.yml: zmiany rób w zmiennych, nie w UI
     # (UI zapisuje do tego samego pliku i następny apply by je nadpisał).
