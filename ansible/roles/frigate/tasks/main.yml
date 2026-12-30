@@ -104,7 +104,8 @@
       register: frigate_compose_result
       failed_when:
         - frigate_compose_result is failed
-        - not (ansible_check_mode and 'No such image' in (frigate_compose_result.msg | default('')))
+        # --check: obraz nie jest pobierany, a katalog stacka przy pierwszej instalacji jeszcze nie istnieje.
+        - not (ansible_check_mode and ('No such image' in (frigate_compose_result.msg | default('')) or 'is not a directory' in (frigate_compose_result.msg | default(''))))
       environment:
         COMPOSE_PROJECT_NAME: frigate
 

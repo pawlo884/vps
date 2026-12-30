@@ -64,4 +64,4 @@ frigate_camera_urls: {}
 # Pole `version` w config.yml. Puste = Frigate sam je dopisze przy pierwszym starcie;
 # wpisz tu tę wartość (grep version /mnt/data2tb/frigate/config/config.yml),
 # żeby kolejne apply nie zmieniały pliku i nie restartowały kontenera.
-frigate_config_version: ""
+frigate_config_version: "0.18-0"  # Frigate 0.18.4 (sprawdzone 2026-12-30)
