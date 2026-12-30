@@ -41,12 +41,16 @@ record:
   enabled: true
   continuous:
     days: {{ frigate_record_continuous_days }}
+  motion:
+    days: {{ frigate_record_motion_days }}
   alerts:
     retain:
       days: {{ frigate_record_alerts_days }}
+      mode: motion
   detections:
     retain:
       days: {{ frigate_record_detections_days }}
+      mode: motion
 
 snapshots:
   enabled: true

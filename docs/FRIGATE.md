@@ -32,8 +32,9 @@ Sprawdzenie z serwera: `ffprobe rtsp://IP/ch0_0.h264` (albo VLC na laptopie).
 4. Hasło admina z pierwszego startu:
    `docker logs frigate 2>&1 | grep -A3 -i password`
 
-Dane: `/mnt/data2tb/frigate/{config,media}`. Retencja: 3 dni ciągłego nagrania,
-30 dni alertów (osoba), 14 dni detekcji — zmienne `frigate_record_*`.
+Dane: `/mnt/data2tb/frigate/{config,media}`. Zapis **tylko przy ruchu** (bez
+nagrywania ciągłego): ruch 14 dni, alerty (osoba) 30 dni, detekcje 14 dni —
+zmienne `frigate_record_*`.
 
 ## 3. Dostęp (NPM)
 

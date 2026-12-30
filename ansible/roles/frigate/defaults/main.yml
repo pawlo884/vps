@@ -15,7 +15,7 @@ frigate_external_port: 8971
 
 frigate_compose_dir: "/home/{{ frigate_user }}/stacks/frigate"
 frigate_config_dir: /mnt/data2tb/frigate/config
-# Nagrania i snapshoty — 720p H.264 to ok. 2–4 GB/dobę przy nagrywaniu ciągłym
+# Nagrania (tylko ruch) i snapshoty
 frigate_media_dir: /mnt/data2tb/frigate/media
 
 frigate_network: nginx_proxy_manager_network
@@ -28,8 +28,9 @@ frigate_shm_size: 128mb
 frigate_memory_limit: 2G
 frigate_cpu_limit: "2.0"
 
-# Retencja (dni)
-frigate_record_continuous_days: 3     # całe nagranie (0 = tylko zdarzenia)
+# Retencja (dni). Zapis TYLKO przy ruchu — bez nagrywania ciągłego.
+frigate_record_continuous_days: 0     # 0 = brak nagrywania ciągłego
+frigate_record_motion_days: 14        # fragmenty z ruchem
 frigate_record_alerts_days: 30        # osoba przy drzwiach
 frigate_record_detections_days: 14
 frigate_snapshots_days: 30
