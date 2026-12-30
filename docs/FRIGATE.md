@@ -1,7 +1,8 @@
 # Frigate — kamera przy drzwiach
 
-Frigate (rola `frigate`) zapisuje obraz z kamery tylko przy ruchu, wykrywa osoby
-(OpenVINO na Intel iGPU) i pokazuje podgląd na żywo, nagrania i alerty w przeglądarce/telefonie.
+Frigate (rola `frigate`) zapisuje obraz z kamery tylko przy ruchu i pokazuje podgląd
+na żywo oraz nagrania w przeglądarce/telefonie. Wykrywanie osób (OpenVINO na Intel iGPU)
+jest wyłączone (`frigate_detect_enabled: false`); po włączeniu dochodzą alerty i push.
 
 ## 1. Kamera: Logitech C310 HD przez USB
 
@@ -46,7 +47,7 @@ zmienne `frigate_record_*`.
 - Z telefonu poza domem: przez Tailscale.
 
 Powiadomienia push: Frigate → Settings → Notifications (działa tylko po HTTPS,
-czyli przez `kamera.sowa.ch`). Alert = osoba w kadrze.
+czyli przez `kamera.sowa.ch`). Wymaga `frigate_detect_enabled: true` (alert = osoba w kadrze).
 
 ## Uwagi
 

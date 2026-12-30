@@ -102,7 +102,7 @@ cameras:
             - detect
 {% endif %}
     detect:
-      enabled: true
+      enabled: {{ (cam.detect_enabled | default(frigate_detect_enabled)) | bool | lower }}
       width: {{ cam.detect_width }}
       height: {{ cam.detect_height }}
       fps: {{ cam.detect_fps }}
