@@ -57,19 +57,37 @@ snapshots:
   retain:
     default: {{ frigate_snapshots_days }}
 
+{% set ns = namespace(usb=0) %}
 go2rtc:
   streams:
 {% for cam in frigate_cameras %}
+{% if cam.usb_device is defined %}
+    # Kamera USB: go2rtc czyta /dev/videoN i koduje do H.264 (na iGPU, jeśli jest)
+    {{ cam.name }}:
+      - "ffmpeg:device?video=/dev/video{{ ns.usb }}&video_size={{ cam.usb_video_size | default('1280x720') }}{% if cam.usb_input_format is defined %}&input_format={{ cam.usb_input_format }}{% endif %}#video=h264{% if frigate_hwaccel_enabled | bool %}#hardware{% endif %}"
+{% set ns.usb = ns.usb + 1 %}
+{% else %}
     {{ cam.name }}:
       - "{FRIGATE_RTSP_{{ cam.record_url_key | upper }}}"
     {{ cam.name }}_sub:
       - "{FRIGATE_RTSP_{{ cam.detect_url_key | upper }}}"
+{% endif %}
 {% endfor %}
 
 cameras:
 {% for cam in frigate_cameras %}
   {{ cam.name }}:
     ffmpeg:
+{% if cam.usb_device is defined %}
+      output_args:
+        record: preset-record-generic
+      inputs:
+        - path: rtsp://127.0.0.1:8554/{{ cam.name }}
+          input_args: preset-rtsp-restream
+          roles:
+            - detect
+            - record
+{% else %}
       output_args:
         record: preset-record-generic-audio-copy
       inputs:
@@ -81,15 +99,18 @@ cameras:
           input_args: preset-rtsp-restream
           roles:
             - detect
+{% endif %}
     detect:
       enabled: true
       width: {{ cam.detect_width }}
       height: {{ cam.detect_height }}
       fps: {{ cam.detect_fps }}
+{% if cam.usb_device is not defined %}
     live:
       streams:
         Główny: {{ cam.name }}
         Podgląd: {{ cam.name }}_sub
+{% endif %}
 {% endfor %}
 
 {% if frigate_config_version %}

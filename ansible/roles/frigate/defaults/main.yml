@@ -1,6 +1,6 @@
 ---
 # Frigate — NVR (nagrywanie + wykrywanie osób) dla kamery przy drzwiach.
-# Kamera: YI Home 720p (YHS-113-IR) z firmware yi-hack (RTSP), patrz docs/FRIGATE.md.
+# Kamera: Logitech C310 przez USB (albo dowolna kamera RTSP), patrz docs/FRIGATE.md.
 # Dostęp: NPM kamera.sowa.ch z Access List `internal-panels` (LAN/Tailscale + hasło)
 # + własne logowanie Frigate (port 8971). Nigdy publicznie bez Access List.
 frigate_install: false
@@ -39,16 +39,26 @@ frigate_snapshots_days: 30
 frigate_track_objects:
   - person
 
-# Kamery. Adresy RTSP (z hasłem) trzymaj w secrets.yml jako frigate_camera_urls,
-# np. frigate_camera_urls: { drzwi_main: "rtsp://...", drzwi_sub: "rtsp://..." }.
-# Klucze url_key wskazują na wpisy w frigate_camera_urls.
+# Kamery. Dwa rodzaje:
+#  - usb_device: kamera USB podpięta do serwera (np. Logitech C310). Ścieżka na hoście;
+#    najlepiej stała z /dev/v4l/by-id/ (ls -l /dev/v4l/by-id/), bo /dev/videoN potrafi się zmienić.
+#  - record_url_key / detect_url_key: kamera sieciowa RTSP; adresy (z hasłem) w secrets.yml
+#    jako frigate_camera_urls, np. { drzwi_main: "rtsp://...", drzwi_sub: "rtsp://..." }.
 frigate_cameras:
   - name: drzwi
-    record_url_key: drzwi_main   # yi-hack: rtsp://IP/ch0_0.h264 (1280x720)
-    detect_url_key: drzwi_sub    # yi-hack: rtsp://IP/ch0_1.h264 (640x360)
-    detect_width: 640
+    usb_device: /dev/video0      # Logitech C310 (UVC, 1280x720)
+    usb_video_size: 1280x720
+    usb_input_format: mjpeg      # 720p z pełnym fps po USB 2.0 tylko w MJPEG
+    detect_width: 640            # Frigate sam skaluje obraz do detekcji
     detect_height: 360
     detect_fps: 5
+  # Przykład kamery RTSP:
+  # - name: drzwi
+  #   record_url_key: drzwi_main
+  #   detect_url_key: drzwi_sub
+  #   detect_width: 640
+  #   detect_height: 360
+  #   detect_fps: 5
 frigate_camera_urls: {}
 
 # Pole `version` w config.yml. Puste = Frigate sam je dopisze przy pierwszym starcie;

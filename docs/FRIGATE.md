@@ -1,32 +1,34 @@
 # Frigate — kamera przy drzwiach
 
-Frigate (rola `frigate`) nagrywa obraz z kamery, wykrywa osoby (OpenVINO na
-Intel iGPU) i pokazuje podgląd na żywo, nagrania i alerty w przeglądarce/telefonie.
+Frigate (rola `frigate`) zapisuje obraz z kamery tylko przy ruchu, wykrywa osoby
+(OpenVINO na Intel iGPU) i pokazuje podgląd na żywo, nagrania i alerty w przeglądarce/telefonie.
 
-## 1. Kamera: YI Home 720p (YHS-113-IR) → RTSP
+## 1. Kamera: Logitech C310 HD przez USB
 
-Fabryczny firmware YI nie daje RTSP (tylko chmura YI), więc trzeba wgrać
-nieoficjalny firmware z karty microSD. Który — zależy od **numeru seryjnego**
-z naklejki pod kamerą (pierwsze znaki):
+C310 to zwykła kamera USB (UVC, 1280x720), Linux obsługuje ją bez sterowników.
+Podłącz ją kablem USB do serwera (kabel ma ok. 1,5 m; aktywny przedłużacz USB
+do ~5 m na jeden odcinek). Jeśli serwer stoi za daleko od drzwi, potrzebny jest
+mały komputer przy drzwiach (np. Raspberry Pi), który wyśle obraz po sieci jako RTSP.
 
-| Seria | Chip | Co wgrać |
-|-------|------|----------|
-| 17CN / 27US / 47US | Hi3518EV200 | yi-hack-v5 (`alienatedsec/yi-hack-v5`, następca yi-hack-v4) |
-| 22US / 22EU | Hi3518EV100 | `SteveAnthonyFM/yi-home-720p-22us-rtsp` (downgrade + RTSP) |
+Sprawdzenie na serwerze:
 
-Ryzyko: kamerę da się zablokować (brick). Nie aktualizuj firmware z aplikacji YI.
+```bash
+sudo apt install v4l-utils
+v4l2-ctl --list-devices            # powinno pokazać "C310"
+ls -l /dev/v4l/by-id/              # stała ścieżka, np. usb-046d_0817_...-video-index0
+v4l2-ctl -d /dev/video0 --list-formats-ext   # MJPG 1280x720 @30
+```
 
-Po wgraniu:
-- adresy: `rtsp://IP/ch0_0.h264` (1280x720) i `rtsp://IP/ch0_1.h264` (640x360);
-- w routerze daj kamerze stały IP (rezerwacja DHCP) i **zablokuj jej internet** —
-  ta kamera ma lata bez łatek bezpieczeństwa, ma gadać tylko z serwerem;
-- jeśli firmware pozwala, włącz hasło do RTSP.
+Wpisz stałą ścieżkę z `/dev/v4l/by-id/` w `frigate_cameras[].usb_device` (all.yml),
+bo `/dev/videoN` potrafi się zmienić po restarcie. Obraz z USB koduje do H.264
+go2rtc w kontenerze (na iGPU Intela, gdy jest `/dev/dri`).
 
-Sprawdzenie z serwera: `ffprobe rtsp://IP/ch0_0.h264` (albo VLC na laptopie).
+Kamera sieciowa RTSP też działa: wpis z `record_url_key`/`detect_url_key`
+(przykład w `defaults/main.yml`) i adresy w `secrets.yml` (`frigate_camera_urls`).
 
 ## 2. Serwer
 
-1. `secrets.yml`: dopisz `frigate_camera_urls` (wzór w `secrets.yml.example`).
+1. Kamera RTSP: dopisz `frigate_camera_urls` do `secrets.yml`. Kamera USB: nic.
 2. `all.yml`: `frigate_install: true`.
 3. `ansible-playbook -i inventories/prod/hosts.ini playbooks/frigate-only.yml`
 4. Hasło admina z pierwszego startu:

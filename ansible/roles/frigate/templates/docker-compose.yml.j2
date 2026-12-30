@@ -19,9 +19,15 @@ services:
         target: /tmp/cache
         tmpfs:
           size: 1000000000
-{% if frigate_hwaccel_enabled | bool %}
+{% set usb_cams = frigate_cameras | selectattr('usb_device', 'defined') | list %}
+{% if frigate_hwaccel_enabled | bool or usb_cams | length > 0 %}
     devices:
+{% if frigate_hwaccel_enabled | bool %}
       - "{{ frigate_hwaccel_device }}:/dev/dri"
+{% endif %}
+{% for cam in usb_cams %}
+      - "{{ cam.usb_device }}:/dev/video{{ loop.index0 }}"
+{% endfor %}
 {% endif %}
     networks:
       - {{ frigate_network }}

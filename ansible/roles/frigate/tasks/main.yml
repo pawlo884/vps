@@ -11,9 +11,28 @@
           Brak adresu RTSP dla kamery {{ item.name }} w frigate_camera_urls
           (secrets.yml, klucze {{ item.record_url_key }} / {{ item.detect_url_key }}).
         quiet: true
-      loop: "{{ frigate_cameras }}"
+      loop: "{{ frigate_cameras | rejectattr('usb_device', 'defined') | list }}"
       loop_control:
         label: "{{ item.name }}"
+
+    - name: Check USB camera devices exist
+      ansible.builtin.stat:
+        path: "{{ item.usb_device }}"
+      register: frigate_usb_stat
+      loop: "{{ frigate_cameras | selectattr('usb_device', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Fail when a USB camera is not plugged in
+      ansible.builtin.assert:
+        that: item.stat.exists
+        fail_msg: >-
+          Nie ma {{ item.item.usb_device }} (kamera {{ item.item.name }}). Podłącz kamerę
+          i sprawdź: ls -l /dev/v4l/by-id/ albo v4l2-ctl --list-devices.
+        quiet: true
+      loop: "{{ frigate_usb_stat.results }}"
+      loop_control:
+        label: "{{ item.item.name }}"
 
     - name: Check for GPU render device (OpenVINO / VAAPI)
       ansible.builtin.stat:
