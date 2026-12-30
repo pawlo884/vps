@@ -159,8 +159,8 @@ filebrowser_install: true
 
 # Frigate — kamera przy drzwiach (Logitech C310 przez USB), zapis tylko przy ruchu (docs/FRIGATE.md).
 # NPM: kamera.sowa.ch → frigate:8971, Websockets ON, Access List `internal-panels`, Let's Encrypt
-# Włącz (true), gdy kamera jest podpięta; ścieżkę z /dev/v4l/by-id/ wpisz w frigate_cameras[].usb_device.
-frigate_install: false
+# C310 podpięta 2026-12-30. Domyślnie /dev/video0; stałą ścieżkę z /dev/v4l/by-id/ można wpisać w frigate_cameras[].usb_device.
+frigate_install: true
 
 # gitlab-runner nie jest zainstalowany na serwerze (sprawdzone 2026-09-13,
 # brak binarki/usługi, brak tokena) — jawnie wyłączone, żeby site.yml
